@@ -8,6 +8,7 @@ from algorithms.dfs import DFS
 from algorithms.ids import IDS
 from algorithms.ucs import UCS
 from algorithms.astar import AStar
+from algorithms.greedy import Greedy
 
 print("=" * 60)
 print("AI SEARCH ALGORITHMS COMPARISON")
@@ -19,7 +20,8 @@ def run_algorithms_on_maze(maze_obj):
         "DFS": DFS(),
         "IDS": IDS(),
         "UCS": UCS(),
-        "AStar": AStar()
+        "AStar": AStar(),
+        "Greedy": Greedy()
     }
 
     results = {}
@@ -80,6 +82,8 @@ def run_algorithms_on_maze(maze_obj):
             memory = explored * 2.5 
         elif name == "AStar":
             memory = explored * 3
+        elif name == "Greedy":
+            memory = explored * 2
         
         results[name]["memory"] = memory
         
@@ -156,6 +160,10 @@ while True:
     
     print(f"{counter}. View Algorithm Comparison")
     menu_map[counter] = "COMPARE"
+    counter += 1
+    
+    print(f"{counter}. Open Interactive Maze Window")
+    menu_map[counter] = "INTERACTIVE"
     counter += 1
     
     print(f"{counter}. Exit Program")
@@ -235,6 +243,10 @@ while True:
                 f"{'YES' if data['is_optimal'] else 'NO':<10} "
                 f"{data['success_rate']:<10.1f}%"
             )
+    
+    elif action == "INTERACTIVE":
+        from interactive_maze import open_window
+        open_window()
     
     elif action == "EXIT":
         exit_program()
