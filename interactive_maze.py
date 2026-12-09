@@ -6,10 +6,10 @@ working exactly as before - this window is a second way to look at the maze:
 * click a cell to change it: ground -> wall -> water -> ground
 * click an algorithm pill at the top to watch it solve the maze
 * the four control pills under the maze start, step, finish and reset the
-  search, in Arabic, like the rest of the interface
+  search
 * every expanded cell is numbered in the order it was expanded, the cells
-  waiting in the frontier are outlined in gold, and the final path is drawn
-  with the same red line the animation uses
+  waiting in the frontier are outlined in teal, and the final path is drawn
+  as a cyan line
 """
 
 import matplotlib.patches as patches
@@ -58,16 +58,14 @@ ALGORITHM_LABELS = {
     "Greedy": "Greedy Best-First Search",
 }
 
-# The Arabic control labels are stored already joined and in the order they
-# are drawn (Unicode Arabic presentation forms).  matplotlib does not join
-# Arabic letters on its own, and this way the window needs no extra package
-# and no extra font: DejaVu Sans, which ships with matplotlib, has these forms.
-ARABIC = {
-    "play": "ﻞﻴﻐﺸﺗ",   # تشغيل
-    "step": "ﺓﻮﻄﺧ",   # خطوة
-    "run": "ﺔﻳﺎﻬﻨﻠﻟ",   # للنهاية
-    "reset": "ﺓﺩﺎﻋﺇ",   # إعادة
-    "speed": "ﺔﻋﺮﺴﻟﺍ",   # السرعة
+# The four control buttons and the speed label, in plain English, so the
+# window reads the same on every machine whatever fonts it has installed.
+CONTROL_LABELS = {
+    "play": "Play",
+    "step": "Step",
+    "run": "Run to end",
+    "reset": "Reset",
+    "speed": "Speed",
 }
 
 # ----------------------------------------------------------------- colors ---
@@ -484,10 +482,10 @@ class InteractiveMazeWindow:
         # left to right: reset, run to end, step, play, so play sits on the right
         # exactly as in the reference window
         controls = [
-            ("reset", ARABIC["reset"], 0.086, self.reset_maze),
-            ("run", ARABIC["run"], 0.104, self.run_to_end),
-            ("step", ARABIC["step"], 0.086, self.step),
-            ("play", ARABIC["play"], 0.092, self.play),
+            ("reset", CONTROL_LABELS["reset"], 0.086, self.reset_maze),
+            ("run", CONTROL_LABELS["run"], 0.104, self.run_to_end),
+            ("step", CONTROL_LABELS["step"], 0.086, self.step),
+            ("play", CONTROL_LABELS["play"], 0.092, self.play),
         ]
         x = 0.03
         for key, label, width, action in controls:
@@ -503,7 +501,7 @@ class InteractiveMazeWindow:
                                    color=COLORS["accent"], initcolor="none")
         self.speed_slider.valtext.set_color(COLORS["text"])
         self.speed_slider.valtext.set_fontsize(13)
-        self.fig.text(0.222, 0.090, ARABIC["speed"], color=COLORS["text"], fontsize=15,
+        self.fig.text(0.222, 0.090, CONTROL_LABELS["speed"], color=COLORS["text"], fontsize=15,
                       ha="left", va="center")
         self.speed_slider.on_changed(self.on_speed)
 
