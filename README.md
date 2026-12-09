@@ -151,7 +151,7 @@ Eight people, one algorithm or analysis each. The team leader is احمد عبد
 
 | Student ID | Name | Part |
 | --- | --- | --- |
-| 2024021 | احمد عبدالظاهر حسين احمد حسن | Team leader, Breadth-First Search (BFS) |
+| 2024021 | احمد عبدالظاهر حسن احمد حسن | Team leader, Breadth-First Search (BFS) |
 | 2024020 | احمد عبدالرحيم حسن عيد رضوان | Depth-First Search (DFS) |
 | 2024348 | يوسف خالد فرحات محمد ادريس | Iterative Deepening Search (IDS) |
 | 2024587 | يوسف محمد ابراهيم ابراهيم الجمل | Uniform Cost Search (UCS) |
