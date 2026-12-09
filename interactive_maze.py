@@ -4,8 +4,9 @@ This file is an addition to the project.  The terminal menu in main.py keeps
 working exactly as before - this window is a second way to look at the maze:
 
 * click a cell to change it: ground -> wall -> water -> ground
-* click an algorithm name to watch it solve the maze
-* Play / Step / Run to end / Reset the search with the buttons
+* click an algorithm pill at the top to watch it solve the maze
+* the four control pills under the maze start, step, finish and reset the
+  search, in Arabic, like the rest of the interface
 * every expanded cell is numbered in the order it was expanded, the cells
   waiting in the frontier are outlined in gold, and the final path is drawn
   with the same red line the animation uses
@@ -14,7 +15,7 @@ working exactly as before - this window is a second way to look at the maze:
 import matplotlib.patches as patches
 import matplotlib.patheffects as path_effects
 import matplotlib.pyplot as plt
-from matplotlib.widgets import Button, Slider
+from matplotlib.widgets import Slider
 
 from maze import Maze
 
@@ -53,13 +54,59 @@ ALGORITHM_LABELS = {
     "DFS": "DFS",
     "IDS": "IDS",
     "UCS": "UCS",
-    "AStar": "A*",
-    "Greedy": "Greedy Best-First",
+    "AStar": "A* Search",
+    "Greedy": "Greedy Best-First Search",
+}
+
+# The Arabic control labels are stored already joined and in the order they
+# are drawn (Unicode Arabic presentation forms).  matplotlib does not join
+# Arabic letters on its own, and this way the window needs no extra package
+# and no extra font: DejaVu Sans, which ships with matplotlib, has these forms.
+ARABIC = {
+    "play": "ﻞﻴﻐﺸﺗ",   # تشغيل
+    "step": "ﺓﻮﻄﺧ",   # خطوة
+    "run": "ﺔﻳﺎﻬﻨﻠﻟ",   # للنهاية
+    "reset": "ﺓﺩﺎﻋﺇ",   # إعادة
+    "speed": "ﺔﻋﺮﺴﻟﺍ",   # السرعة
 }
 
 # ----------------------------------------------------------------- colors ---
 # Three ready palettes.  Change THEME below to switch the whole window.
 PALETTES = {
+    # the window palette: dark slate teal ground, cyan accent, olive expanded
+    # cells with white numbers, teal frontier, blue water, coral goal
+    "slate": {
+        "background": "#10181a",
+        "panel": "#192325",
+        "strip": "#203436",
+        "strip_edge": "#33555a",
+        "surface": "#2a4346",
+        "surface_edge": "#40666a",
+        "ground": "#2c4436",
+        "ground_edge": "#42624d",
+        "wall": "#05090b",
+        "wall_edge": "#4a6f76",
+        "water": "#1d5f8f",
+        "water_edge": "#8ccdf0",
+        "expanded": "#8f6a1d",
+        "number": "#ffffff",
+        "number_stroke": "#2b1e06",
+        "fringe": "#15907a",
+        "fringe_edge": "#3fd0b4",
+        "path": "#7cf2e6",
+        "text": "#f4faf8",
+        "note": "#c2d6d1",
+        "accent": "#4fc0c4",
+        "start": "#3fd2d8",
+        "goal": "#ef6f7a",
+        "button": "#35565a",
+        "button_hover": "#426b70",
+        "button_edge": "#4d757a",
+        "algo_idle": "#35565a",
+        "algo_hover": "#426b70",
+        "algo_edge": "#4d757a",
+        "legend_edge": "#7f9a94",
+    },
     # A - cool and clean: deep navy ground, ice-blue water, teal fringe, coral path
     "cool": {
         "background": "#08182a",
@@ -73,6 +120,7 @@ PALETTES = {
         "number": "#0a1520",
         "number_stroke": "#e2e8ee",
         "fringe": "#2ee6c5",
+        "fringe_edge": "#9bfff0",
         "path": "#ff6f61",
         "text": "#eaf3fb",
         "note": "#9fc0d8",
@@ -84,6 +132,10 @@ PALETTES = {
         "algo_idle": "#0f2740",
         "algo_hover": "#17405f",
         "legend_edge": "#9fc0d8",
+        "strip": "#12314c",
+        "strip_edge": "#2b5476",
+        "surface": "#17395a",
+        "surface_edge": "#356089",
     },
     # B - warm and high contrast: charcoal ground, petrol-blue water, amber fringe, crimson path
     "warm": {
@@ -98,6 +150,7 @@ PALETTES = {
         "number": "#191007",
         "number_stroke": "#f4e7d2",
         "fringe": "#ffb020",
+        "fringe_edge": "#ffd88a",
         "path": "#e01b3c",
         "text": "#f6efe6",
         "note": "#c9b8a5",
@@ -109,6 +162,10 @@ PALETTES = {
         "algo_idle": "#2a231c",
         "algo_hover": "#3f342a",
         "legend_edge": "#c9b8a5",
+        "strip": "#2c241c",
+        "strip_edge": "#4f3d2a",
+        "surface": "#3a2f24",
+        "surface_edge": "#5e4a34",
     },
     # C - the project navy / blue-grey family pushed harder, with a hot magenta path
     "navy": {
@@ -123,6 +180,7 @@ PALETTES = {
         "number": "#0a1a2b",
         "number_stroke": "#dce8f6",
         "fringe": "#22d3ee",
+        "fringe_edge": "#a5f3ff",
         "path": "#ff2e88",
         "text": "#e9f1f8",
         "note": "#a8c0d6",
@@ -134,10 +192,29 @@ PALETTES = {
         "algo_idle": "#0e2b47",
         "algo_hover": "#17436b",
         "legend_edge": "#a8c0d6",
+        "strip": "#10314d",
+        "strip_edge": "#2a5075",
+        "surface": "#163a5c",
+        "surface_edge": "#33628c",
     },
 }
 
-THEME = "warm"
+# a few keys the rounded pills need, filled in for the older palettes
+PALETTE_DEFAULTS = {
+    "panel": "#0d1520",
+    "button_edge": "#2b3f52",
+    "algo_edge": "#2b3f52",
+    "strip": "#152431",
+    "strip_edge": "#2b4457",
+    "surface": "#1b3040",
+    "surface_edge": "#33536b",
+    "fringe_edge": "#6fbfae",
+}
+for _palette in PALETTES.values():
+    for _key, _value in PALETTE_DEFAULTS.items():
+        _palette.setdefault(_key, _value)
+
+THEME = "slate"
 COLORS = PALETTES[THEME]
 
 
@@ -312,6 +389,50 @@ def depth_limited_search(maze, current, goal, depth, state):
 
 
 # =================================================================== window ==
+class PillButton:
+    """A rounded button drawn straight on the figure.
+
+    matplotlib's own Button is a rectangle inside its own axes, which cannot
+    be rounded or placed over the maze, so a pill here is a rounded patch plus
+    a text label.  Clicks are matched against the pill rectangle in figure
+    coordinates, in InteractiveMazeWindow.on_click.
+    """
+
+    def __init__(self, window, label, rect, facecolor, textcolor, edgecolor,
+                 fontsize=14, on_click=None):
+        self.rect = rect                      # (x, y, width, height)
+        self.on_click = on_click
+        self.facecolor = facecolor
+        self.edgecolor = edgecolor
+        self.textcolor = textcolor
+        fig = window.fig
+        # a rounded corner that is round on screen, not stretched by the figure
+        radius = rect[3] * (fig.get_figheight() / fig.get_figwidth()) / 2.0
+        self.patch = patches.FancyBboxPatch(
+            (rect[0], rect[1]), rect[2], rect[3],
+            boxstyle="round,pad=0,rounding_size=%.4f" % radius,
+            mutation_aspect=fig.get_figwidth() / fig.get_figheight(),
+            transform=fig.transFigure, facecolor=facecolor, edgecolor=edgecolor,
+            linewidth=1.3, zorder=20, clip_on=False)
+        fig.patches.append(self.patch)
+        self.label = fig.text(rect[0] + rect[2] / 2.0, rect[1] + rect[3] / 2.0, label,
+                              ha="center", va="center", fontsize=fontsize,
+                              color=textcolor, zorder=21)
+
+    def set_colors(self, face, text, edge=None):
+        self.facecolor = face
+        self.textcolor = text
+        if edge is not None:
+            self.edgecolor = edge
+        self.patch.set_facecolor(face)
+        self.patch.set_edgecolor(self.edgecolor)
+        self.label.set_color(text)
+
+    def contains(self, fx, fy):
+        x, y, w, h = self.rect
+        return x <= fx <= x + w and y <= fy <= y + h
+
+
 class InteractiveMazeWindow:
     """The window: the maze on the left, controls and the table on the right."""
 
@@ -344,43 +465,63 @@ class InteractiveMazeWindow:
         except Exception:
             pass
 
-        self.ax_maze = self.fig.add_axes([0.03, 0.28, 0.60, 0.68])
-        self.ax_legend = self.fig.add_axes([0.03, 0.03, 0.60, 0.12])
-        self.ax_table = self.fig.add_axes([0.68, 0.05, 0.29, 0.42])
+        # the maze, as large as the window allows, on the left
+        self.ax_maze = self.fig.add_axes([0.03, 0.275, 0.44, 0.555])
+        self.title = self.fig.text(0.03, 0.852, "", color=COLORS["text"], fontsize=16)
 
-        self.fig.text(0.68, 0.955, "Algorithm", color=COLORS["text"], fontsize=12)
+        # comparison table above the legend, on the right
+        self.ax_table = self.fig.add_axes([0.52, 0.415, 0.45, 0.425])
+        self.ax_legend = self.fig.add_axes([0.52, 0.075, 0.45, 0.27])
 
-        self.status = self.fig.text(0.03, 0.245, "", color=COLORS["text"], fontsize=11)
+        # status line, then the controls, under the maze.  Everything that
+        # carries text sits on a surface that is clearly lighter than the page,
+        # so no label disappears into the background.
+        self._fig_panel([0.030, 0.208, 0.470, 0.048], COLORS["strip"], COLORS["strip_edge"])
+        self.status = self.fig.text(0.045, 0.232, "", color=COLORS["text"], fontsize=12,
+                                    va="center")
 
-        self.play_button = self.make_button([0.03, 0.175, 0.09, 0.05], "Play")
-        self.step_button = self.make_button([0.13, 0.175, 0.09, 0.05], "Step")
-        self.run_button = self.make_button([0.23, 0.175, 0.12, 0.05], "Run to end")
-        self.reset_button = self.make_button([0.36, 0.175, 0.09, 0.05], "Reset")
+        self.pills = {}
+        # left to right: reset, run to end, step, play, so play sits on the right
+        # exactly as in the reference window
+        controls = [
+            ("reset", ARABIC["reset"], 0.086, self.reset_maze),
+            ("run", ARABIC["run"], 0.104, self.run_to_end),
+            ("step", ARABIC["step"], 0.086, self.step),
+            ("play", ARABIC["play"], 0.092, self.play),
+        ]
+        x = 0.03
+        for key, label, width, action in controls:
+            self.pills[key] = self.make_pill(label, [x, 0.150, width, 0.058], action,
+                                             fontsize=15, facecolor=COLORS["button"],
+                                             edgecolor=COLORS["button_edge"])
+            x += width + 0.014
 
-        speed_ax = self.fig.add_axes([0.50, 0.18, 0.12, 0.03])
-        self.speed_slider = Slider(speed_ax, "Speed", 1, 20, valinit=8, valstep=1,
+        self._fig_panel([0.026, 0.062, 0.298, 0.056], COLORS["strip"], COLORS["strip_edge"])
+        speed_ax = self.fig.add_axes([0.036, 0.083, 0.150, 0.026])
+        speed_ax.set_facecolor("none")
+        self.speed_slider = Slider(speed_ax, "", 1, 20, valinit=8, valstep=1,
                                    color=COLORS["accent"], initcolor="none")
-        self.speed_slider.label.set_color(COLORS["text"])
         self.speed_slider.valtext.set_color(COLORS["text"])
-
-        # one button per algorithm name, the selected one is highlighted
-        self.algo_buttons = {}
-        for i, name in enumerate(ALGORITHMS):
-            rect = [0.68, 0.885 - i * 0.066, 0.29, 0.052]
-            axes = self.fig.add_axes(rect)
-            button = Button(axes, ALGORITHM_LABELS[name], color=COLORS["algo_idle"],
-                            hovercolor=COLORS["algo_hover"])
-            button.label.set_fontsize(11)
-            button.on_clicked(lambda event, chosen=name: self.select_algorithm(chosen))
-            self.algo_buttons[name] = button
-
-        # connections
-        self.play_button.on_clicked(lambda event: self.play())
-        self.step_button.on_clicked(lambda event: self.step())
-        self.run_button.on_clicked(lambda event: self.run_to_end())
-        self.reset_button.on_clicked(lambda event: self.reset_maze())
+        self.speed_slider.valtext.set_fontsize(13)
+        self.fig.text(0.222, 0.090, ARABIC["speed"], color=COLORS["text"], fontsize=15,
+                      ha="left", va="center")
         self.speed_slider.on_changed(self.on_speed)
+
+        # one pill per algorithm, across the top, right aligned
+        self.algo_pills = {}
+        x = 0.97
+        for name in reversed(ALGORITHMS):
+            label = ALGORITHM_LABELS[name]
+            width = 0.0069 * len(label) + 0.032
+            x -= width
+            self.algo_pills[name] = self.make_pill(
+                label, [x, 0.900, width, 0.062],
+                lambda chosen=name: self.select_algorithm(chosen), fontsize=14)
+            x -= 0.012
+
+        self._hover = set()
         self.fig.canvas.mpl_connect("button_press_event", self.on_click)
+        self.fig.canvas.mpl_connect("motion_notify_event", self.on_move)
 
         self.highlight_algorithm()
 
@@ -390,12 +531,38 @@ class InteractiveMazeWindow:
         except Exception:
             self.timer = None
 
-    def make_button(self, rect, text):
-        axes = self.fig.add_axes(rect)
-        button = Button(axes, text, color=COLORS["button"], hovercolor=COLORS["button_hover"])
-        button.label.set_color(COLORS["text"])
-        button.label.set_fontsize(10)
-        return button
+    def _fig_panel(self, rect, facecolor, edgecolor, linewidth=1.4, zorder=-1):
+        """A rounded panel in figure coordinates, drawn under the text."""
+        fig = self.fig
+        radius = rect[3] * (fig.get_figheight() / fig.get_figwidth()) / 2.0
+        patch = patches.FancyBboxPatch(
+            (rect[0], rect[1]), rect[2], rect[3],
+            boxstyle="round,pad=0,rounding_size=%.4f" % radius,
+            mutation_aspect=fig.get_figwidth() / fig.get_figheight(),
+            transform=fig.transFigure, facecolor=facecolor, edgecolor=edgecolor,
+            linewidth=linewidth, zorder=zorder, clip_on=False)
+        fig.patches.append(patch)
+        return patch
+
+    def _ax_panel(self, ax, rect, facecolor, edgecolor, linewidth=1.4, radius=0.02):
+        """A rounded panel inside an axes whose limits are 0..1 on both sides."""
+        pos = ax.get_position()
+        aspect = (pos.width * self.fig.get_figwidth()) / (pos.height * self.fig.get_figheight())
+        patch = patches.FancyBboxPatch(
+            (rect[0], rect[1]), rect[2], rect[3],
+            boxstyle="round,pad=0,rounding_size=%.4f" % radius,
+            mutation_aspect=aspect, transform=ax.transAxes,
+            facecolor=facecolor, edgecolor=edgecolor, linewidth=linewidth,
+            zorder=-2, clip_on=False)
+        ax.add_patch(patch)
+        return patch
+
+    def make_pill(self, label, rect, action, fontsize=14, facecolor=None, edgecolor=None):
+        return PillButton(self, label, rect,
+                          facecolor if facecolor is not None else COLORS["algo_idle"],
+                          COLORS["text"],
+                          edgecolor if edgecolor is not None else COLORS["algo_edge"],
+                          fontsize=fontsize, on_click=action)
 
     # ------------------------------------------------------------ running ---
     def recompute(self):
@@ -458,8 +625,21 @@ class InteractiveMazeWindow:
         self.step()
 
     # ------------------------------------------------------------ events ----
+    def all_pills(self):
+        return (list(self.algo_pills.values())
+                + [self.pills[key] for key in ("play", "step", "run", "reset")])
+
     def on_click(self, event):
-        """Click a cell to cycle ground -> wall -> water -> ground."""
+        """Click a pill, or click a cell to cycle ground -> wall -> water -> ground."""
+        if event.x is not None and event.y is not None:
+            fx, fy = self.fig.transFigure.inverted().transform((event.x, event.y))
+            for pill in self.all_pills():
+                if pill.contains(fx, fy):
+                    if pill.on_click is not None:
+                        pill.on_click()
+                    self.fig.canvas.draw_idle()
+                    return
+
         if event.inaxes is not self.ax_maze:
             return
         if event.xdata is None or event.ydata is None:
@@ -475,6 +655,28 @@ class InteractiveMazeWindow:
         self.stop_timer()
         self.recompute()
 
+    def on_move(self, event):
+        """Light a pill up while the pointer is over it."""
+        if event.x is None or event.y is None:
+            return
+        fx, fy = self.fig.transFigure.inverted().transform((event.x, event.y))
+        hovered = {key for key, pill in self.pills.items() if pill.contains(fx, fy)}
+        hovered |= {"algo:" + name for name, pill in self.algo_pills.items()
+                    if pill.contains(fx, fy)}
+        if hovered == self._hover:
+            return
+        self._hover = hovered
+
+        for key, pill in self.pills.items():
+            pill.patch.set_facecolor(COLORS["button_hover"] if key in hovered
+                                     else COLORS["button"])
+        for name, pill in self.algo_pills.items():
+            if name == self.algorithm:
+                continue
+            pill.patch.set_facecolor(COLORS["algo_hover"] if "algo:" + name in hovered
+                                     else COLORS["algo_idle"])
+        self.fig.canvas.draw_idle()
+
     def select_algorithm(self, name):
         """Called when an algorithm name is clicked."""
         if name == self.algorithm:
@@ -485,21 +687,14 @@ class InteractiveMazeWindow:
         self.load_algorithm()
 
     def highlight_algorithm(self):
-        """Paint the selected algorithm name so it stands out."""
-        for name, button in self.algo_buttons.items():
+        """Paint the selected algorithm pill so it stands out."""
+        for name, pill in self.algo_pills.items():
             if name == self.algorithm:
-                color = COLORS["accent"]
-                label_color = COLORS["background"]
-                weight = "bold"
+                pill.set_colors(COLORS["accent"], COLORS["background"], COLORS["accent"])
+                pill.label.set_fontweight("bold")
             else:
-                color = COLORS["algo_idle"]
-                label_color = COLORS["text"]
-                weight = "normal"
-
-            button.color = color
-            button.ax.set_facecolor(color)
-            button.label.set_color(label_color)
-            button.label.set_fontweight(weight)
+                pill.set_colors(COLORS["algo_idle"], COLORS["text"], COLORS["algo_edge"])
+                pill.label.set_fontweight("normal")
 
         self.fig.canvas.draw_idle()
 
@@ -512,6 +707,7 @@ class InteractiveMazeWindow:
 
     # ------------------------------------------------------------ drawing ---
     def draw(self):
+        self.title.set_text(ALGORITHM_LABELS[self.algorithm] + " on this maze")
         self.draw_maze()
         self.status.set_text(self.status_text())
         self.draw_legend()
@@ -528,9 +724,6 @@ class InteractiveMazeWindow:
         self.ax_maze.set_yticks([])
         for spine in self.ax_maze.spines.values():
             spine.set_visible(False)
-        self.ax_maze.set_title(ALGORITHM_LABELS[self.algorithm] + " on this maze",
-                               color=COLORS["text"], fontsize=13, pad=8)
-
         expanded_now = self.order[:self.shown]
         expanded_set = set(expanded_now)
         if self.shown > 0:
@@ -544,27 +737,23 @@ class InteractiveMazeWindow:
 
         # the order each cell was expanded in
         for number, cell in enumerate(expanded_now, start=1):
-            # on the start and goal cells the number moves to the corner so it
-            # does not cover the S / G label
-            if cell == self.maze.start or cell == self.maze.goal:
-                dx = -0.30 if cell[0] == self.maze.width - 1 else 0.30
-                dy = -0.30 if cell[1] == self.maze.height - 1 else 0.30
-                tx, ty, size = cell[0] + dx, cell[1] + dy, 6
-            else:
-                tx, ty, size = cell[0] + 0.5, cell[1] + 0.5, 7
+            # every cell uses the same anchor: the middle of the cell.  The
+            # start and goal discs sit in the corner of their cell, so the
+            # number never covers them and never leaves its cell.
+            tx, ty, size = cell[0] + 0.5, cell[1] + 0.5, 12
             self.ax_maze.text(tx, ty, str(number),
                               ha="center", va="center", fontsize=size, fontweight="bold",
-                              color=COLORS["number"], zorder=5,
-                              path_effects=[path_effects.withStroke(linewidth=1.6,
+                              color=COLORS["number"], zorder=7,
+                              path_effects=[path_effects.withStroke(linewidth=2.0,
                                                                    foreground=COLORS["number_stroke"])])
 
         # the final path, in the same red line the animation uses
         if self.shown >= len(self.order) and len(self.path) > 1:
             xs = [cell[0] + 0.5 for cell in self.path]
             ys = [cell[1] + 0.5 for cell in self.path]
-            self.ax_maze.plot(xs, ys, color=COLORS["path"], linewidth=3, alpha=0.9, zorder=6,
-                              marker="o", markersize=5, markerfacecolor="white",
-                              markeredgecolor=COLORS["path"], markeredgewidth=1.2)
+            self.ax_maze.plot(xs, ys, color=COLORS["path"], linewidth=3.4, alpha=0.95, zorder=6,
+                              marker="o", markersize=6, markerfacecolor=COLORS["background"],
+                              markeredgecolor=COLORS["path"], markeredgewidth=1.6)
 
         self.draw_start_and_goal()
 
@@ -579,7 +768,7 @@ class InteractiveMazeWindow:
             face, edge = COLORS["ground"], COLORS["ground_edge"]
 
         if is_fringe:
-            edge = COLORS["fringe"]
+            face, edge = COLORS["fringe"], COLORS["fringe_edge"]
 
         self.ax_maze.add_patch(patches.FancyBboxPatch(
             (x + 0.04, y + 0.04), 0.92, 0.92,
@@ -591,84 +780,82 @@ class InteractiveMazeWindow:
             self.ax_maze.add_patch(patches.FancyBboxPatch(
                 (x + 0.04, y + 0.04), 0.92, 0.92,
                 boxstyle="round,pad=0,rounding_size=0.12",
-                facecolor=COLORS["expanded"], edgecolor="none", alpha=0.55, zorder=2))
+                facecolor=COLORS["expanded"], edgecolor="none", alpha=1.0, zorder=2))
 
-        if value == WATER:
-            # two short lines, so water still looks like water after it is expanded
-            self.ax_maze.plot([x + 0.24, x + 0.48], [y + 0.40, y + 0.40],
-                              color=COLORS["water_edge"], linewidth=2, zorder=3,
-                              solid_capstyle="round")
-            self.ax_maze.plot([x + 0.52, x + 0.76], [y + 0.62, y + 0.62],
-                              color=COLORS["water_edge"], linewidth=2, zorder=3,
-                              solid_capstyle="round")
+        if value == WATER and not is_expanded:
+            # a wave mark, so water reads as water until the search reaches it
+            self.ax_maze.text(x + 0.5, y + 0.52, "~", ha="center", va="center",
+                              fontsize=15, color=COLORS["water_edge"], zorder=3)
 
     def draw_start_and_goal(self):
         sx, sy = self.maze.start
         gx, gy = self.maze.goal
 
-        self.ax_maze.add_patch(patches.Circle((sx + 0.5, sy + 0.5), 0.27,
-                                             facecolor=COLORS["start"], alpha=0.35,
-                                             edgecolor=COLORS["start"], linewidth=2, zorder=7))
-        self.ax_maze.text(sx + 0.5, sy + 0.5, "S", ha="center", va="center",
-                          fontsize=10, fontweight="bold", color=COLORS["text"], zorder=8,
-                          path_effects=[path_effects.withStroke(linewidth=2,
-                                                               foreground=COLORS["background"])])
+        # the disc sits in the top-left corner of its cell, so the cell centre
+        # stays free for the expansion number, the same anchor every other cell
+        self.ax_maze.add_patch(patches.Circle((sx + 0.22, sy + 0.22), 0.16,
+                                             facecolor=COLORS["start"], alpha=1.0,
+                                             edgecolor=COLORS["background"], linewidth=2, zorder=7))
+        self.ax_maze.text(sx + 0.22, sy + 0.22, "S", ha="center", va="center",
+                          fontsize=11, fontweight="bold", color=COLORS["background"], zorder=8)
 
-        self.ax_maze.add_patch(patches.Circle((gx + 0.5, gy + 0.5), 0.27,
-                                             facecolor=COLORS["goal"], alpha=0.35,
-                                             edgecolor=COLORS["goal"], linewidth=2, zorder=7))
-        self.ax_maze.text(gx + 0.5, gy + 0.5, "G", ha="center", va="center",
-                          fontsize=10, fontweight="bold", color=COLORS["text"], zorder=8,
-                          path_effects=[path_effects.withStroke(linewidth=2,
-                                                               foreground=COLORS["background"])])
+        self.ax_maze.add_patch(patches.Circle((gx + 0.22, gy + 0.22), 0.16,
+                                             facecolor=COLORS["goal"], alpha=1.0,
+                                             edgecolor=COLORS["background"], linewidth=2, zorder=7))
+        self.ax_maze.text(gx + 0.22, gy + 0.22, "G", ha="center", va="center",
+                          fontsize=11, fontweight="bold", color=COLORS["background"], zorder=8)
 
     def draw_legend(self):
         self.ax_legend.clear()
         self.ax_legend.set_axis_off()
         self.ax_legend.set_xlim(0, 1)
         self.ax_legend.set_ylim(0, 1)
+        self._ax_panel(self.ax_legend, (0.005, -0.045, 0.99, 1.09),
+                       COLORS["surface"], COLORS["surface_edge"], radius=0.035)
 
         items = [
-            (COLORS["ground"], "Ground (cost 1)"),
-            (COLORS["water"], "Water (cost 5)"),
+            (COLORS["ground"], "Ground, cost 1"),
+            (COLORS["water"], "Water, cost 5"),
             (COLORS["wall"], "Wall"),
-            (COLORS["expanded"], "Expanded (number = order)"),
-            (COLORS["fringe"], "In the fringe"),
+            (COLORS["expanded"], "Expanded, number = order"),
+            (COLORS["fringe"], "In the frontier"),
             (COLORS["path"], "Path"),
         ]
 
         for i, (color, label) in enumerate(items):
-            x = 0.01 + (i % 3) * 0.33
-            y = 0.62 if i < 3 else 0.28
-            self.ax_legend.add_patch(patches.Rectangle((x, y), 0.035, 0.20,
-                                                       facecolor=color,
-                                                       edgecolor=COLORS["legend_edge"],
-                                                       linewidth=0.8))
+            x = 0.035 + (i % 2) * 0.48
+            y = 0.73 - (i // 2) * 0.255
+            self.ax_legend.add_patch(patches.FancyBboxPatch(
+                (x, y), 0.028, 0.165, boxstyle="round,pad=0,rounding_size=0.02",
+                facecolor=color, edgecolor=COLORS["note"], linewidth=1.2))
             if label.startswith("Expanded"):
-                self.ax_legend.text(x + 0.0175, y + 0.10, "7", ha="center", va="center",
-                                    fontsize=8, fontweight="bold", color=COLORS["background"])
-            self.ax_legend.text(x + 0.05, y + 0.10, label, color=COLORS["text"],
-                                fontsize=10, va="center")
+                self.ax_legend.text(x + 0.014, y + 0.082, "7", ha="center", va="center",
+                                    fontsize=9, fontweight="bold", color=COLORS["number"])
+            self.ax_legend.text(x + 0.042, y + 0.082, label, color=COLORS["text"],
+                                fontsize=12.5, va="center")
 
-        self.ax_legend.text(0.01, 0.02,
+        self.ax_legend.text(0.035, 0.015,
                             "Click a cell to change it: ground -> wall -> water -> ground",
-                            color=COLORS["accent"], fontsize=10, va="bottom")
+                            color=COLORS["accent"], fontsize=11.5, va="bottom")
 
     def draw_table(self):
         self.ax_table.clear()
         self.ax_table.set_axis_off()
         self.ax_table.set_xlim(0, 1)
         self.ax_table.set_ylim(0, 1)
-        self.ax_table.set_title("Comparison on this maze", color=COLORS["text"],
-                                fontsize=11, loc="left")
+        self._ax_panel(self.ax_table, (0.005, -0.045, 0.99, 1.09),
+                       COLORS["surface"], COLORS["surface_edge"], radius=0.022)
+
+        self.ax_table.text(0.03, 0.955, "Comparison on this maze", color=COLORS["text"],
+                           fontsize=13.5, fontweight="bold", va="top")
 
         # the lowest path cost any algorithm reached on this maze
         costs = [r["cost"] for r in self.results.values() if r["found"]]
         lowest_cost = min(costs) if costs else None
 
-        header = "{:<17}{:>9}{:>7}{:>7}{:>10}".format("Algorithm", "Expanded", "Steps",
+        header = "{:<24}{:>9}{:>7}{:>7}{:>10}".format("Algorithm", "Expanded", "Steps",
                                                      "Cost", "Cheapest")
-        self.ax_table.text(0, 0.95, header, family="monospace", fontsize=9.5,
+        self.ax_table.text(0.03, 0.875, header, family="monospace", fontsize=11.5,
                            color=COLORS["accent"], va="top")
 
         for row, name in enumerate(ALGORITHMS, start=1):
@@ -686,7 +873,7 @@ class InteractiveMazeWindow:
                 cost = "-"
                 cheapest = "-"
 
-            line = "{:<17}{:>9}{:>7}{:>7}{:>10}".format(
+            line = "{:<24}{:>9}{:>7}{:>7}{:>10}".format(
                 ALGORITHM_LABELS[name], str(len(result["order"])), steps, cost, cheapest)
 
             if name == self.algorithm:
@@ -696,8 +883,8 @@ class InteractiveMazeWindow:
                 color = COLORS["text"]
                 weight = "normal"
 
-            self.ax_table.text(0, 0.95 - row * 0.10, line, family="monospace",
-                               fontsize=9.5, color=color, fontweight=weight, va="top")
+            self.ax_table.text(0.03, 0.875 - row * 0.090, line, family="monospace",
+                               fontsize=11.5, color=color, fontweight=weight, va="top")
 
         notes = [
             "Expanded = cells popped out of the frontier.",
@@ -707,7 +894,7 @@ class InteractiveMazeWindow:
             "every step costs 1.  DFS, IDS and Greedy are not guaranteed.",
         ]
         for i, note in enumerate(notes):
-            self.ax_table.text(0, 0.30 - i * 0.062, note, fontsize=8,
+            self.ax_table.text(0.03, 0.235 - i * 0.046, note, fontsize=10,
                                color=COLORS["note"], va="top")
 
     def status_text(self):
