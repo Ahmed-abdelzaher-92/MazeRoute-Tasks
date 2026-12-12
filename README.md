@@ -4,6 +4,54 @@ MazeRoute is a Python window that solves a maze with six search algorithms and s
 
 This repository is public, so anyone with the link can open it.
 
+## Project description
+
+The text below is the CS313 project description, word for word as it is submitted on the course form.
+
+### Team
+- Discussion number: 84
+- Team leader seat number: 2024021
+
+### 1. The problem
+A maze is a grid of cells. Some cells are free and some are walls. A path moves one cell at a time, up, down, left or right, and never through a wall. We want the path from the top-left cell to the bottom-right cell. Six search algorithms can solve this, but they do not behave the same. Some always find the shortest path, some find a much longer one, and some expand far fewer cells. Reading about these differences is not the same as seeing them. MazeRoute lets the user edit the maze and watch each algorithm search it, so the difference is visible on the screen.
+
+### 2. Who uses it
+A student learning search algorithms, and a teacher or examiner who wants to compare the algorithms on one screen during a discussion. The team uses it to explain the project.
+
+### 3. Input, process, output
+- Input: one 12 x 9 grid. The user clicks any cell to change it between ground, wall and water, and picks an algorithm by clicking its name.
+- Process: the chosen algorithm expands cells from the start until it reaches the goal, and records the order it expanded them, the cells still waiting in the frontier, the path it found and the cost of that path.
+- Output: an animated drawing of the search, where every expanded cell is numbered in the order it was expanded and the final path is drawn on the grid, plus a table comparing all six algorithms on the current maze: expanded cells, steps, cost, and whether that run is the cheapest.
+
+### 4. The AI technique
+- Technique: classical state-space search, both uninformed and informed. BFS, DFS, IDS and UCS use no heuristic. A* and Greedy Best-First use the Manhattan distance to the goal as a heuristic. A* orders cells by the cost so far plus the heuristic, Greedy by the heuristic alone.
+- Where: in `interactive_maze.py`, one search loop shared by BFS, DFS, UCS, A* and Greedy, where the only line that changes is the line that picks the next cell out of the frontier, plus a separate depth-limited routine for IDS. The same file draws the maze and the search.
+- Why it fits: a maze is a graph of states with one move per edge, which is exactly what these algorithms search.
+
+### 5. Data
+One fixed 12 x 9 maze written inside the code, with the start at the top-left cell and the goal at the bottom-right cell. Nothing is loaded from a file and nothing is random. Each cell is ground, wall or water. Ground costs 1 to step on, water costs 5, and a wall cannot be entered. The user can change any cell except the start and the goal, and Reset puts the original maze back.
+
+### 6. Demo cases
+1. The original maze. All six algorithms reach the goal. BFS, UCS and A* return 20 steps with cost 19, while Greedy returns 22 steps and DFS 50. A* expands 45 cells and Greedy 28, against 91 for BFS and UCS.
+2. Water on the path. With three cells on the shortest route turned into water, BFS still takes 20 steps but its cost rises from 19 to 31, while UCS and A* go round, take 22 steps and cost 21. Fewest steps is not always cheapest.
+3. A maze with no way out. Walling off the goal makes every algorithm stop with "no path found", and the table shows no steps and no cost.
+
+### 7. Who built what
+- 2024021: Breadth-First Search (BFS), and team leader
+- 2024020: Depth-First Search (DFS)
+- 2024348: Iterative Deepening Search (IDS)
+- 2024587: Uniform Cost Search (UCS)
+- 2024683: Greedy Best-First Search
+- 2024177: A* search, its code and the Manhattan distance heuristic
+- 2024684: the comparison of the algorithms' results in the window's table (expanded cells, steps, cost, and whether a run is the cheapest)
+- 2024506: the drawing and interface: numbering cells in expansion order, colouring the frontier and the path, and the click and button controls
+
+### 8. Limitations
+- The maze can be edited, but the edits are not saved or loaded, and there is no maze file and no random maze.
+- IDS is not guaranteed to find the shortest path. Each depth limit runs a plain depth-first search, which returns the first goal it reaches rather than the shallowest, so IDS can return a longer path (38 steps against the 20 of BFS, UCS and A*).
+- The table compares only expanded cells, steps and cost, so there is no runtime or memory comparison.
+- All six algorithms run on one small maze, so the numbers describe this maze and change when cells are edited.
+
 ## What is in the repository
 
 - `interactive_maze.py` - the window: the maze, the six searches, the animation and the comparison table
