@@ -1,0 +1,712 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>MazeRoute - Interactive Search</title>
+<style>
+  :root{
+    --background:#10181a; --panel:#192325; --strip:#203436; --strip_edge:#33555a;
+    --surface:#2a4346; --surface_edge:#40666a;
+    --ground:#2c4436; --ground_edge:#42624d;
+    --wall:#05090b; --wall_edge:#4a6f76;
+    --water:#1d5f8f; --water_edge:#8ccdf0;
+    --expanded:#8f6a1d; --number:#ffffff; --number_stroke:#2b1e06;
+    --fringe:#15907a; --fringe_edge:#3fd0b4;
+    --path:#7cf2e6; --text:#f4faf8; --note:#c2d6d1; --accent:#4fc0c4;
+    --start:#3fd2d8; --goal:#ef6f7a;
+    --button:#35565a; --button_hover:#426b70; --button_edge:#4d757a;
+    --algo_idle:#35565a; --algo_hover:#426b70; --algo_edge:#4d757a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--background); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    -webkit-text-size-adjust:100%;
+  }
+  button{font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+  .app{
+    max-width:1600px; margin:0 auto; padding:16px 18px 26px;
+    display:grid; gap:16px 20px;
+    grid-template-columns:minmax(0,1.25fr) minmax(0,0.95fr);
+    grid-template-areas:"head head" "left right";
+  }
+  header{grid-area:head; display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px}
+  .brand{font-size:15px; letter-spacing:.02em; color:var(--note); white-space:nowrap}
+  .brand b{color:var(--text); font-weight:700; letter-spacing:.04em}
+  .brand .sub{opacity:.75}
+  .pills{margin-left:auto; display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end}
+  .pill{
+    background:var(--algo_idle); border:1.5px solid var(--algo_edge); color:var(--text);
+    border-radius:999px; padding:8px 14px; font-size:13.5px; line-height:1;
+    min-height:36px; transition:background .12s,border-color .12s,color .12s;
+  }
+  .pill:hover{background:var(--algo_hover)}
+  .pill[aria-pressed="true"]{
+    background:var(--accent); border-color:var(--accent); color:var(--background); font-weight:700;
+  }
+  .left{grid-area:left; min-width:0; display:flex; flex-direction:column; gap:10px}
+  .right{grid-area:right; min-width:0; display:flex; flex-direction:column; gap:14px}
+  h1{font-size:clamp(17px,2.1vw,23px); font-weight:600; margin:2px 0 0; letter-spacing:.01em}
+  .maze-wrap{
+    position:relative; width:100%; aspect-ratio:12/9;
+    background:var(--background); border-radius:10px;
+  }
+  .maze{
+    position:absolute; inset:0; display:grid;
+    grid-template-columns:repeat(12,1fr); grid-template-rows:repeat(9,1fr);
+    container-type:inline-size;
+  }
+  .cell{position:relative; min-width:0; min-height:0; cursor:pointer; -webkit-tap-highlight-color:transparent}
+  .cell::before{
+    content:""; position:absolute; inset:4%; border-radius:13%;
+    background:var(--face); border:1px solid var(--edge);
+  }
+  .cell.fringe::before{border-width:2px}
+  .cell.locked{cursor:default}
+  .cell .num{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-size:13px; font-size:2.15cqw; font-weight:700; color:var(--number); z-index:3; pointer-events:none;
+    text-shadow:0 0 1px var(--number_stroke),0 1px 0 var(--number_stroke),
+                0 -1px 0 var(--number_stroke),1px 0 0 var(--number_stroke),-1px 0 0 var(--number_stroke);
+  }
+  .cell .num.wave{font-size:17px; font-size:2.9cqw; font-weight:400; color:var(--water_edge); text-shadow:none}
+  .cell .mark{
+    position:absolute; left:4%; top:4%; width:16px; height:16px; width:2.67cqw; height:2.67cqw; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:9px; font-size:1.55cqw; font-weight:700; color:var(--background);
+    border:1.5px solid var(--background); z-index:4; pointer-events:none; display:none;
+  }
+  .cell .mark.S{display:flex; background:var(--start)}
+  .cell .mark.G{display:flex; background:var(--goal)}
+  .path-layer{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:2; overflow:visible}
+  .status{
+    background:var(--strip); border:1.5px solid var(--strip_edge); border-radius:10px;
+    padding:10px 14px; font-size:14px; line-height:1.35; min-height:44px;
+    display:flex; align-items:center; color:var(--text);
+  }
+  .controls{display:flex; flex-wrap:wrap; align-items:center; gap:10px}
+  .controls button{
+    background:var(--button); border:1.5px solid var(--button_edge); border-radius:999px;
+    padding:11px 18px; font-size:14.5px; min-height:44px;
+  }
+  .controls button:hover{background:var(--button_hover)}
+  .speed{
+    display:flex; align-items:center; gap:10px; margin-left:auto;
+    background:var(--strip); border:1.5px solid var(--strip_edge); border-radius:999px;
+    padding:8px 16px; font-size:14px;
+  }
+  .speed input[type=range]{
+    -webkit-appearance:none; appearance:none; width:110px; height:4px; border-radius:2px;
+    background:var(--surface_edge); outline:none;
+  }
+  .speed input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:16px; height:16px; border-radius:50%;
+    background:var(--accent); border:none; cursor:pointer;
+  }
+  .speed input[type=range]::-moz-range-thumb{
+    width:16px; height:16px; border-radius:50%; background:var(--accent); border:none; cursor:pointer;
+  }
+  .speed output{min-width:1.6em; text-align:right; font-variant-numeric:tabular-nums; color:var(--text)}
+  .panel{
+    background:var(--surface); border:1.5px solid var(--surface_edge); border-radius:12px;
+    padding:14px 16px;
+  }
+  .panel h2{margin:0 0 10px; font-size:15px; font-weight:700; letter-spacing:.01em}
+  table{width:100%; border-collapse:collapse; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  th,td{padding:6px 4px; font-size:12.5px; text-align:right; white-space:nowrap}
+  th{color:var(--accent); font-weight:600; border-bottom:1px solid var(--surface_edge); font-size:11.5px}
+  th:first-child,td:first-child{text-align:left}
+  td{color:var(--text); border-bottom:1px solid rgba(64,102,106,.35)}
+  tr:last-child td{border-bottom:none}
+  tr.sel td{color:var(--accent); font-weight:700}
+  .notes{margin:12px 0 0; padding:0; list-style:none; color:var(--note); font-size:11.5px; line-height:1.5}
+  .legend-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px 14px}
+  .legend-item{display:flex; align-items:center; gap:9px; font-size:12.5px; color:var(--text)}
+  .sw{width:16px; height:22px; border-radius:4px; border:1.2px solid var(--note); flex:0 0 auto;
+      display:flex; align-items:center; justify-content:center; font-size:9px; font-weight:700; color:var(--number)}
+  .hint{margin:12px 0 0; color:var(--accent); font-size:12.5px; line-height:1.45}
+  @media (max-width:900px){
+    .app{grid-template-columns:minmax(0,1fr); grid-template-areas:"head" "left" "right"; padding:12px 12px 22px; gap:12px}
+    .pills{margin-left:0; width:100%; justify-content:flex-start; gap:6px}
+    .pill{padding:7px 11px; font-size:12.5px; min-height:34px}
+    h1{font-size:17px}
+    .speed{margin-left:0; width:100%; justify-content:space-between}
+    .speed input[type=range]{flex:1; width:auto}
+    .controls button{padding:10px 14px; font-size:13.5px; flex:1 1 auto}
+    th,td{font-size:11.5px; padding:6px 2px}
+  }
+  @media (max-width:430px){
+    .legend-grid{grid-template-columns:1fr}
+    th,td{font-size:11px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><b>MazeRoute</b> <span class="sub">Interactive Search</span></div>
+    <nav class="pills" id="algos" aria-label="Algorithm"></nav>
+  </header>
+
+  <main class="left">
+    <h1 id="title">BFS on this maze</h1>
+    <div class="maze-wrap">
+      <div class="maze" id="maze"></div>
+      <svg class="path-layer" id="pathLayer" viewBox="0 0 12 9" preserveAspectRatio="none" aria-hidden="true"></svg>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="controls">
+      <button type="button" data-act="reset">Reset</button>
+      <button type="button" data-act="run">Run to end</button>
+      <button type="button" data-act="step">Step</button>
+      <button type="button" data-act="play" id="playBtn">Play</button>
+      <label class="speed">Speed
+        <input type="range" id="speed" min="1" max="20" step="1" value="8" aria-label="Speed">
+        <output id="speedVal">8</output>
+      </label>
+    </div>
+  </main>
+
+  <aside class="right">
+    <section class="panel">
+      <h2>Comparison on this maze</h2>
+      <table id="table">
+        <thead>
+          <tr><th>Algorithm</th><th>Expanded</th><th>Steps</th><th>Cost</th><th>Cheapest</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <ul class="notes">
+        <li>Expanded = cells popped out of the frontier.</li>
+        <li>Steps = cells in the path. Cost = sum of cell costs.</li>
+        <li>Cheapest = cost equals the lowest cost in the table.</li>
+        <li>UCS and A* always find a cheapest path; BFS only when every step costs 1. DFS, IDS and Greedy are not guaranteed.</li>
+      </ul>
+    </section>
+
+    <section class="panel">
+      <div class="legend-grid">
+        <div class="legend-item"><span class="sw" style="background:var(--ground);border-color:var(--ground_edge)"></span>Ground, cost 1</div>
+        <div class="legend-item"><span class="sw" style="background:var(--water);border-color:var(--water_edge)"></span>Water, cost 5</div>
+        <div class="legend-item"><span class="sw" style="background:var(--wall);border-color:var(--wall_edge)"></span>Wall</div>
+        <div class="legend-item"><span class="sw" style="background:var(--expanded);border-color:var(--note)">7</span>Expanded, number = order</div>
+        <div class="legend-item"><span class="sw" style="background:var(--fringe);border-color:var(--fringe_edge)"></span>In the frontier</div>
+        <div class="legend-item"><span class="sw" style="background:var(--path);border-color:var(--path)"></span>Path</div>
+      </div>
+      <p class="hint">Click a cell to change it: ground -&gt; wall -&gt; water -&gt; ground</p>
+    </section>
+  </aside>
+</div>
+
+<script>
+"use strict";
+/* ------------------------------------------------------------------ terrain */
+var GROUND = 0, WALL = 1, WATER = 2;
+var GROUND_COST = 1, WATER_COST = 5;
+
+/* ----------------------------------------------------------------- the maze */
+/* The same 12 columns x 9 rows layout as interactive_maze.py.  Start is the
+   top-left cell, the goal is the bottom-right cell. */
+var DEFAULT_GRID = [
+  [0,0,1,0,0,0,0,0,0,0,0,1],
+  [0,0,0,1,0,0,0,0,1,0,0,0],
+  [1,0,0,0,0,1,0,1,0,0,0,0],
+  [0,0,0,0,1,0,0,0,0,0,0,0],
+  [0,1,1,0,0,0,0,1,0,0,0,0],
+  [0,1,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,1,0,0,0],
+  [0,0,0,0,0,1,0,1,0,0,0,0],
+  [1,0,0,0,0,0,1,0,0,0,0,0]
+];
+var HEIGHT = DEFAULT_GRID.length;
+var WIDTH = DEFAULT_GRID[0].length;
+var START = [0, 0];
+var GOAL = [WIDTH - 1, HEIGHT - 1];
+
+var ALGORITHMS = ["BFS", "DFS", "IDS", "UCS", "AStar", "Greedy"];
+var ALGORITHM_LABELS = {
+  BFS: "BFS", DFS: "DFS", IDS: "IDS", UCS: "UCS",
+  AStar: "A* Search", Greedy: "Greedy Best-First Search"
+};
+
+/* ---------------------------------------------------------------- helpers */
+function key(cell) { return cell[1] * WIDTH + cell[0]; }
+function same(a, b) { return a[0] === b[0] && a[1] === b[1]; }
+function cellCost(value) { return value === WATER ? WATER_COST : GROUND_COST; }
+function manhattan(a, b) { return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]); }
+
+/* Cells you can walk into: walls block, water is walkable.  Same order as the
+   Python version: up, down, left, right. */
+function openNeighbors(grid, cell) {
+  var x = cell[0], y = cell[1], out = [];
+  var moves = [[0,-1],[0,1],[-1,0],[1,0]];
+  for (var i = 0; i < moves.length; i++) {
+    var nx = x + moves[i][0], ny = y + moves[i][1];
+    if (nx >= 0 && nx < WIDTH && ny >= 0 && ny < HEIGHT && grid[ny][nx] !== WALL) {
+      out.push([nx, ny]);
+    }
+  }
+  return out;
+}
+
+/* Walk the parent links backwards to get the path from start to goal. */
+function rebuildPath(cameFrom, goal) {
+  var path = [], cell = goal;
+  while (cell !== null && cell !== undefined) {
+    path.push(cell);
+    var parent = cameFrom.get(key(cell));
+    cell = (parent === undefined) ? null : parent;
+  }
+  return path.reverse();
+}
+
+/* index of the first cell with the smallest score, like Python's min(range) */
+function argMin(list, score) {
+  var best = 0, bestScore = score(list[0]);
+  for (var i = 1; i < list.length; i++) {
+    var s = score(list[i]);
+    if (s < bestScore) { best = i; bestScore = s; }
+  }
+  return best;
+}
+
+/* --------------------------------------------------------------- searches */
+/* One search loop shared by BFS, DFS, UCS, A* and Greedy: the only line that
+   differs is the one that picks the next cell out of the frontier. */
+function runSearch(grid, algorithm) {
+  if (algorithm === "IDS") { return runIds(grid); }
+
+  var frontier = [START];
+  var cameFrom = new Map([[key(START), null]]);
+  var costSoFar = new Map([[key(START), 0]]);
+  var expanded = new Set();
+  var order = [], fringe = [];
+  var goal = GOAL;
+
+  while (frontier.length) {
+    var index;
+    if (algorithm === "BFS") {
+      index = 0;                                              /* oldest cell first */
+    } else if (algorithm === "DFS") {
+      index = frontier.length - 1;                            /* newest cell first */
+    } else if (algorithm === "UCS") {
+      index = argMin(frontier, function (c) { return costSoFar.get(key(c)); });
+    } else if (algorithm === "AStar") {
+      index = argMin(frontier, function (c) {
+        return costSoFar.get(key(c)) + manhattan(c, goal);
+      });
+    } else {                                                  /* Greedy */
+      index = argMin(frontier, function (c) { return manhattan(c, goal); });
+    }
+
+    var current = frontier.splice(index, 1)[0];
+
+    /* graph search: a cell is expanded only once */
+    if (expanded.has(key(current))) { continue; }
+
+    expanded.add(key(current));
+    order.push(current);
+    var f = new Set();
+    cameFrom.forEach(function (_v, k) { if (!expanded.has(k)) { f.add(k); } });
+    fringe.push(f);
+
+    /* goal test when the cell is popped, not when it is generated */
+    if (same(current, goal)) {
+      return { order: order, fringe: fringe, path: rebuildPath(cameFrom, goal),
+               cost: costSoFar.get(key(goal)), found: true };
+    }
+
+    var neighbors = openNeighbors(grid, current);
+    for (var n = 0; n < neighbors.length; n++) {
+      var nb = neighbors[n];
+      var newCost = costSoFar.get(key(current)) + cellCost(grid[nb[1]][nb[0]]);
+
+      if (algorithm === "BFS" || algorithm === "DFS" || algorithm === "Greedy") {
+        if (cameFrom.has(key(nb))) { continue; }              /* already reached */
+      } else {
+        if (costSoFar.has(key(nb)) && newCost >= costSoFar.get(key(nb))) { continue; }
+      }
+
+      costSoFar.set(key(nb), newCost);
+      cameFrom.set(key(nb), current);
+      frontier.push(nb);
+    }
+  }
+
+  return { order: order, fringe: fringe, path: [], cost: 0, found: false };
+}
+
+/* IDS = many depth-limited DFS runs, one for each depth limit. */
+function runIds(grid) {
+  var maxDepth = WIDTH * HEIGHT;
+  var last = null;
+  for (var depth = 0; depth < maxDepth; depth++) {
+    var state = {
+      order: [], fringe: [], expanded: new Set(),
+      cameFrom: new Map([[key(START), null]]), costSoFar: new Map([[key(START), 0]])
+    };
+    var found = depthLimitedSearch(grid, START, GOAL, depth, state);
+    last = state;
+    if (found) {
+      return { order: state.order, fringe: state.fringe,
+               path: rebuildPath(state.cameFrom, GOAL),
+               cost: state.costSoFar.get(key(GOAL)), found: true };
+    }
+  }
+  if (last === null) { return { order: [], fringe: [], path: [], cost: 0, found: false }; }
+  return { order: last.order, fringe: last.fringe, path: [], cost: 0, found: false };
+}
+
+/* One DFS run that is not allowed to go deeper than depth. */
+function depthLimitedSearch(grid, current, goal, depth, state) {
+  state.order.push(current);
+  var f = new Set();
+  state.cameFrom.forEach(function (_v, k) { if (!state.expanded.has(k)) { f.add(k); } });
+  state.fringe.push(f);
+
+  if (same(current, goal)) { return true; }
+  if (depth === 0) { return false; }
+
+  state.expanded.add(key(current));
+
+  var neighbors = openNeighbors(grid, current);
+  for (var i = 0; i < neighbors.length; i++) {
+    var nb = neighbors[i];
+    if (state.expanded.has(key(nb))) { continue; }
+    state.cameFrom.set(key(nb), current);
+    state.costSoFar.set(key(nb), state.costSoFar.get(key(current)) + cellCost(grid[nb[1]][nb[0]]));
+    if (depthLimitedSearch(grid, nb, goal, depth - 1, state)) { return true; }
+  }
+  return false;
+}
+
+/* ------------------------------------------------------------------- state */
+var state = {
+  grid: null,
+  defaultGrid: null,
+  algorithm: "BFS",
+  results: {},
+  order: [],
+  fringe: [],
+  path: [],
+  cost: 0,
+  shown: 0,
+  timer: null,
+  speed: 8
+};
+
+function makeDefaultGrid() { return DEFAULT_GRID.map(function (row) { return row.slice(); }); }
+
+/* --------------------------------------------------------------- elements */
+var mazeEl = document.getElementById("maze");
+var pathLayer = document.getElementById("pathLayer");
+var statusEl = document.getElementById("status");
+var titleEl = document.getElementById("title");
+var tableBody = document.querySelector("#table tbody");
+var algosEl = document.getElementById("algos");
+var playBtn = document.getElementById("playBtn");
+var speedInput = document.getElementById("speed");
+var speedVal = document.getElementById("speedVal");
+var cellEls = [];
+
+function buildGrid() {
+  var frag = document.createDocumentFragment();
+  for (var y = 0; y < HEIGHT; y++) {
+    cellEls[y] = [];
+    for (var x = 0; x < WIDTH; x++) {
+      var el = document.createElement("div");
+      el.className = "cell";
+      el.dataset.x = String(x);
+      el.dataset.y = String(y);
+      var num = document.createElement("span");
+      num.className = "num";
+      el.appendChild(num);
+      if (x === START[0] && y === START[1]) {
+        var s = document.createElement("span"); s.className = "mark S"; s.textContent = "S";
+        el.appendChild(s); el.classList.add("locked");
+      }
+      if (x === GOAL[0] && y === GOAL[1]) {
+        var g = document.createElement("span"); g.className = "mark G"; g.textContent = "G";
+        el.appendChild(g); el.classList.add("locked");
+      }
+      cellEls[y][x] = el;
+      frag.appendChild(el);
+    }
+  }
+  mazeEl.appendChild(frag);
+}
+
+function buildPills() {
+  ALGORITHMS.forEach(function (name) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "pill";
+    b.dataset.alg = name;
+    b.textContent = ALGORITHM_LABELS[name];
+    b.setAttribute("aria-pressed", name === state.algorithm ? "true" : "false");
+    b.addEventListener("click", function () { selectAlgorithm(name); });
+    algosEl.appendChild(b);
+  });
+}
+
+/* ---------------------------------------------------------------- running */
+function recompute() {
+  state.results = {};
+  for (var i = 0; i < ALGORITHMS.length; i++) {
+    state.results[ALGORITHMS[i]] = runSearch(state.grid, ALGORITHMS[i]);
+  }
+  loadAlgorithm();
+}
+
+function loadAlgorithm() {
+  var r = state.results[state.algorithm];
+  state.order = r.order;
+  state.fringe = r.fringe;
+  state.path = r.path;
+  state.cost = r.cost;
+  state.shown = 0;
+  draw();
+}
+
+function delayMs() { return Math.max(40, Math.floor(1000 / state.speed)); }
+
+function stopTimer() {
+  if (state.timer !== null) { clearInterval(state.timer); state.timer = null; }
+  playBtn.textContent = "Play";
+}
+
+function play() {
+  if (!state.order.length) { return; }
+  if (state.shown >= state.order.length) { state.shown = 0; draw(); }  /* Play again restarts */
+  if (state.timer !== null) { stopTimer(); return; }                   /* a second press pauses */
+  state.timer = setInterval(function () { tick(); }, delayMs());
+  playBtn.textContent = "Pause";
+}
+
+function tick() {
+  if (state.shown < state.order.length) { state.shown += 1; draw(); }
+  if (state.shown >= state.order.length) { stopTimer(); }
+}
+
+function step() {
+  stopTimer();
+  if (state.shown < state.order.length) { state.shown += 1; draw(); }
+}
+
+function runToEnd() {
+  stopTimer();
+  state.shown = state.order.length;
+  draw();
+}
+
+function resetMaze() {
+  stopTimer();
+  state.grid = state.defaultGrid.map(function (row) { return row.slice(); });
+  recompute();
+}
+
+function selectAlgorithm(name) {
+  if (name === state.algorithm) { return; }
+  state.algorithm = name;
+  stopTimer();
+  highlightAlgorithm();
+  loadAlgorithm();
+}
+
+function highlightAlgorithm() {
+  var pills = algosEl.querySelectorAll(".pill");
+  for (var i = 0; i < pills.length; i++) {
+    var on = pills[i].dataset.alg === state.algorithm;
+    pills[i].setAttribute("aria-pressed", on ? "true" : "false");
+  }
+}
+
+/* ----------------------------------------------------------------- drawing */
+function draw() {
+  var shown = state.shown;
+  var expandedKeys = new Set();
+  for (var i = 0; i < shown; i++) { expandedKeys.add(key(state.order[i])); }
+  var fringeNow = shown > 0 ? state.fringe[shown - 1] : new Set();
+
+  for (var y = 0; y < HEIGHT; y++) {
+    for (var x = 0; x < WIDTH; x++) {
+      var el = cellEls[y][x];
+      var v = state.grid[y][x];
+      var k = key([x, y]);
+      var face, edge;
+      if (v === WALL) { face = "#05090b"; edge = "#4a6f76"; }
+      else if (v === WATER) { face = "#1d5f8f"; edge = "#8ccdf0"; }
+      else { face = "#2c4436"; edge = "#42624d"; }
+
+      var isFringe = fringeNow.has(k);
+      var isExpanded = expandedKeys.has(k);
+      if (isFringe) { face = "#15907a"; edge = "#3fd0b4"; }
+      if (isExpanded) { face = "#8f6a1d"; }
+
+      el.style.setProperty("--face", face);
+      el.style.setProperty("--edge", edge);
+      el.classList.toggle("fringe", isFringe);
+      el.classList.toggle("expanded", isExpanded);
+
+      var num = el.firstChild;
+      if (isExpanded) {
+        var position = 0;
+        for (var j = 0; j < shown; j++) {
+          if (same(state.order[j], [x, y])) { position = j + 1; break; }
+        }
+        num.textContent = String(position);
+        num.classList.remove("wave");
+      } else if (v === WATER) {
+        num.textContent = "~";
+        num.classList.add("wave");
+      } else {
+        num.textContent = "";
+        num.classList.remove("wave");
+      }
+    }
+  }
+
+  drawPath();
+  drawStatus();
+  drawTable();
+  titleEl.textContent = ALGORITHM_LABELS[state.algorithm] + " on this maze";
+}
+
+function drawPath() {
+  while (pathLayer.firstChild) { pathLayer.removeChild(pathLayer.firstChild); }
+  if (state.shown < state.order.length || state.path.length < 2) { return; }
+  var ns = "http://www.w3.org/2000/svg";
+  var points = state.path.map(function (c) { return (c[0] + 0.5) + "," + (c[1] + 0.5); }).join(" ");
+  var line = document.createElementNS(ns, "polyline");
+  line.setAttribute("points", points);
+  line.setAttribute("fill", "none");
+  line.setAttribute("stroke", "#7cf2e6");
+  line.setAttribute("stroke-width", "0.075");
+  line.setAttribute("stroke-linejoin", "round");
+  line.setAttribute("stroke-linecap", "round");
+  line.setAttribute("opacity", "0.95");
+  pathLayer.appendChild(line);
+  state.path.forEach(function (c) {
+    var dot = document.createElementNS(ns, "circle");
+    dot.setAttribute("cx", String(c[0] + 0.5));
+    dot.setAttribute("cy", String(c[1] + 0.5));
+    dot.setAttribute("r", "0.07");
+    dot.setAttribute("fill", "#10181a");
+    dot.setAttribute("stroke", "#7cf2e6");
+    dot.setAttribute("stroke-width", "0.02");
+    pathLayer.appendChild(dot);
+  });
+}
+
+function drawStatus() {
+  var total = state.order.length;
+  var label = ALGORITHM_LABELS[state.algorithm];
+  var text;
+  if (state.shown < total) {
+    text = label + " - expanded " + state.shown + " of " + total + " nodes";
+    if (state.shown > 0) { text += " | fringe: " + state.fringe[state.shown - 1].size; }
+  } else if (state.path.length) {
+    text = label + " - finished: expanded " + total + " of " + total + " nodes | path "
+         + state.path.length + " steps | cost " + state.cost;
+  } else {
+    text = label + " - expanded " + total + " nodes | no path found";
+  }
+  statusEl.textContent = text;
+}
+
+function drawTable() {
+  var costs = ALGORITHMS.map(function (n) { return state.results[n]; })
+    .filter(function (r) { return r.found; })
+    .map(function (r) { return r.cost; });
+  var lowest = costs.length ? Math.min.apply(null, costs) : null;
+
+  tableBody.textContent = "";
+  ALGORITHMS.forEach(function (name) {
+    var r = state.results[name];
+    var tr = document.createElement("tr");
+    if (name === state.algorithm) { tr.className = "sel"; }
+    var steps = "-", cost = "-", cheapest = "-";
+    if (r.found) {
+      steps = String(r.path.length);
+      cost = String(r.cost);
+      cheapest = (r.cost === lowest) ? "yes" : "no";
+    }
+    [ALGORITHM_LABELS[name], String(r.order.length), steps, cost, cheapest]
+      .forEach(function (value) {
+        var td = document.createElement("td");
+        td.textContent = value;
+        tr.appendChild(td);
+      });
+    tableBody.appendChild(tr);
+  });
+}
+
+/* ------------------------------------------------------------------ events */
+mazeEl.addEventListener("click", function (event) {
+  var el = event.target.closest(".cell");
+  if (!el) { return; }
+  var x = Number(el.dataset.x), y = Number(el.dataset.y);
+  if ((x === START[0] && y === START[1]) || (x === GOAL[0] && y === GOAL[1])) { return; }
+  state.grid[y][x] = (state.grid[y][x] + 1) % 3;
+  stopTimer();
+  recompute();
+});
+
+document.querySelector(".controls").addEventListener("click", function (event) {
+  var btn = event.target.closest("button[data-act]");
+  if (!btn) { return; }
+  var act = btn.dataset.act;
+  if (act === "reset") { resetMaze(); }
+  else if (act === "run") { runToEnd(); }
+  else if (act === "step") { step(); }
+  else if (act === "play") { play(); }
+});
+
+speedInput.addEventListener("input", function () {
+  state.speed = Number(speedInput.value);
+  speedVal.textContent = String(state.speed);
+  if (state.timer !== null) { clearInterval(state.timer); state.timer = setInterval(tick, delayMs()); }
+});
+
+/* -------------------------------------------------------------------- boot */
+state.grid = makeDefaultGrid();
+state.defaultGrid = makeDefaultGrid();
+buildGrid();
+buildPills();
+recompute();
+
+/* A small read-only hook so the app can be checked from outside, e.g. in a
+   browser console: MazeRoute.solveAll() returns the six results. */
+window.MazeRoute = {
+  solveAll: function () {
+    var out = {};
+    ALGORITHMS.forEach(function (name) {
+      var r = runSearch(state.grid, name);
+      out[name] = {
+        expanded: r.order.length,
+        steps: r.found ? r.path.length : null,
+        cost: r.cost,
+        found: r.found,
+        order: r.order.map(function (c) { return [c[0], c[1]]; }),
+        fringeSizes: r.fringe.map(function (f) { return f.size; }),
+        path: r.path.map(function (c) { return [c[0], c[1]]; })
+      };
+    });
+    return out;
+  },
+  setGrid: function (grid) {
+    state.grid = grid.map(function (row) { return row.slice(); });
+    stopTimer();
+    recompute();
+  },
+  grid: function () { return state.grid.map(function (row) { return row.slice(); }); },
+  algorithm: function () { return state.algorithm; },
+  shown: function () { return state.shown; },
+  total: function () { return state.order.length; }
+};
+</script>
+</body>
+</html>
